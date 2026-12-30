@@ -513,8 +513,14 @@
     if (navigating) return;
     navigating = true;
     const dialog = () => document.querySelector('[role="dialog"][aria-label="Transaksi"],[role="dialog"][aria-label="Transactions"]');
-    const button = labels => [...(dialog()?.querySelectorAll("button") || [])]
-      .find(b => labels.includes(b.textContent.trim()));
+    // Cardtell appends a notification span to the label, e.g. Jual<span>!</span>.
+    // Read the tab's own text so badges cannot change the exact role match.
+    const button = labels => [...(dialog()?.querySelectorAll("button[aria-pressed]") || [])]
+      .find(tab => {
+        const label = [...tab.childNodes].filter(node => node.nodeType === Node.TEXT_NODE)
+          .map(node => node.textContent).join("").trim();
+        return labels.includes(label || tab.textContent.trim());
+      });
     async function waitFor(find) {
       for (let i=0; i<40; i++) {
         const result = find();
