@@ -427,6 +427,7 @@
           <span class="ctd-meta" id="ctd-meta">${t().ready}</span>
         </div>
         <div class="ctd-actions">
+          <button class="ctd-btn" id="ctd-sales"></button>
           <button class="ctd-btn" id="ctd-lang">${lang === "en" ? "ID" : "EN"}</button>
           <button class="ctd-btn donate" id="ctd-donate">${t().donate}</button>
           <button class="ctd-btn" id="ctd-export">${t().exportCsv}</button>
@@ -478,6 +479,235 @@
       .replace(/</g, "&lt;")
       .replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;");
+
+  const tr = (en, id) => lang === "id" ? id : en;
+  const today = () => CTDSales.dateKey(new Date().toISOString());
+  const prefs = { preset:"all", unit:"month", basis:"activity", start:today().slice(0,8)+"01", end:today(), sort:"amount" };
+  let salesOpen = false;
+  const notes = new Map();
+  let snapshots = [];
+  const snapshotKey = "ctd.snapshots";
+  const storageKey = slug => "ctd.sale." + slug;
+  let storageError = false;
+  async function loadNotes() {
+    try {
+      const saved = await chrome.storage.local.get(null);
+      snapshots = saved[snapshotKey] || [];
+      for (const [key, value] of Object.entries(saved)) {
+        if (key.startsWith(storageKey(""))) notes.set(key.slice(storageKey("").length), value);
+      }
+    } catch { storageError = true; }
+    if (salesOpen) render();
+  }
+
+  function orderLink(o) {
+    if (!o.order_slug || !["buyer","seller"].includes(o.order_role)) return "—";
+    return `<button type="button" class="ctd-order-link" data-slug="${escapeHtml(o.order_slug)}"
+      data-role="${o.order_role}" title="${tr("Open conversation","Buka percakapan")}">${escapeHtml(o.order_slug)} ↗</button>`;
+  }
+
+  // Cardtell opens a dialog without changing location. Only use its navigation
+  // controls, and never guess from a buyer name or a partial order number.
+  let navigating = false;
+  async function openOrder(slug, role) {
+    if (navigating) return;
+    navigating = true;
+    const dialog = () => document.querySelector('[role="dialog"][aria-label="Transaksi"],[role="dialog"][aria-label="Transactions"]');
+    const button = labels => [...(dialog()?.querySelectorAll("button") || [])]
+      .find(b => labels.includes(b.textContent.trim()));
+    async function waitFor(find) {
+      for (let i=0; i<40; i++) {
+        const result = find();
+        if (result) return result;
+        await new Promise(resolve => setTimeout(resolve,75));
+      }
+      throw new Error("Cardtell control unavailable");
+    }
+    try {
+      if (!dialog()) document.querySelector('button[data-chat-fab="true"]')?.click();
+      await waitFor(dialog);
+      dialog().querySelector('button[aria-label="Kembali ke daftar"],button[aria-label="Back to list"]')?.click();
+      for (const labels of [role === "seller" ? ["Jual","Sell"] : ["Beli","Buy"], ["Semua","All"]]) {
+        const tab = await waitFor(() => button(labels));
+        if (tab.getAttribute("aria-pressed") !== "true") tab.click();
+        await waitFor(() => button(labels)?.getAttribute("aria-pressed") === "true");
+      }
+      const target = await waitFor(() => {
+        if (!dialog()) return false;
+        const matches = [...(dialog()?.querySelectorAll("li button") || [])].filter(b =>
+          b.innerText.split(/[^\w-]+/).includes(slug) ||
+          [...b.querySelectorAll("*")].some(el => el.textContent.trim() === slug));
+        return matches.length === 1 && matches[0];
+      });
+      target.click();
+      overlay.classList.remove("open");
+    } catch {
+      const msg = tr("Could not open this order. Find it in Transactions", "Gagal membuka pesanan. Cari di Transaksi");
+      document.getElementById("ctd-meta").textContent = msg + " · " + slug;
+    } finally { navigating = false; }
+  }
+
+  // Manual snapshots prevent background collection of order history.
+  async function saveSnapshot(clear) {
+    if (clear && !confirm(tr("Delete all saved snapshots?", "Hapus semua ringkasan tersimpan?"))) return;
+    const date = today();
+    const full = CTDSales.report(orders,notes,{},"activity","month");
+    const next = clear ? [] : [{date,gross:full.current.gross,count:full.current.count,pending:full.pending},
+      ...snapshots.filter(item=>item.date!==date)];
+    try {
+      await chrome.storage.local.set({[snapshotKey]:next});
+      snapshots = next;
+      storageError = false;
+    } catch { storageError = true; }
+    render();
+    const history = body.querySelector("details");
+    if (history) history.open = true;
+  }
+
+  function salesView() {
+    const range = CTDSales.period(prefs.preset,today(),prefs.start,prefs.end);
+    const select = (key, title, choices) => `<label>${title}<select class="ctd-select" data-pref="${key}">
+      ${Object.entries(choices).map(([k,v]) => `<option value="${k}" ${prefs[key]===k?"selected":""}>${v}</option>`).join("")}</select></label>`;
+    const units = { day:tr("Daily","Harian"), week:tr("Weekly","Mingguan"), month:tr("Monthly","Bulanan") };
+    const filters = `<div class="ctd-filters">
+      ${select("preset",tr("Period","Periode"),{all:tr("All available","Semua data"),month:tr("This month","Bulan ini"),7:tr("Last 7 days","7 hari terakhir"),30:tr("Last 30 days","30 hari terakhir"),custom:tr("Custom","Rentang khusus")})}
+      ${prefs.preset==="custom" ? ["start","end"].map((k,i)=>`<label>${i?tr("To","Sampai"):tr("From","Dari")}<input class="ctd-select" type="date" min="2000-01-01" max="${today()}" data-pref="${k}" value="${prefs[k]}"></label>`).join(""):""}
+      ${select("basis",tr("Group orders by","Dasar tanggal"),{activity:tr("Last message","Pesan terakhir"),sale:tr("Sale date","Tanggal penjualan")})}
+      ${select("unit",tr("Chart","Grafik"),units)}
+    </div>`;
+    if (!range) return filters + tr("Choose a valid range ending today or earlier.","Pilih rentang valid hingga hari ini atau sebelumnya.");
+    const r = CTDSales.report(orders,notes,range,prefs.basis,prefs.unit);
+    const c = r.current;
+    const metric = (label,key,money=false) => {
+      const fmt = n => money ? formatIDR(Math.round(n)) : n;
+      const old = r.before[key];
+      const change = old ? Math.round((c[key]-old)*1000/old)/10 : null;
+      return `<div class="ctd-stat-card"><small>${label}</small><b>${fmt(c[key])}</b>
+        ${range.start?`<small>${tr("Prev.","Lalu")} ${fmt(old)} ${change===null?"":` · ${change>0?"+":""}${change}%`}</small>`:""}</div>`;
+    };
+    const peak = Math.max(0,...r.series.map(([,v])=>v));
+    const bars = r.series.map(([k,v])=>`<div tabindex="0" title="${k} · ${formatIDR(v)}" aria-label="${k} · ${formatIDR(v)}"
+      style="height:${100*v/(peak||1)}%" data-value="${k} · ${formatIDR(v)}"></div>`).join("");
+    const ranking = entries => entries.length ? entries.slice(0,5).map(([name,value])=>
+      `<div class="ctd-rank"><span>${escapeHtml(name)}</span><strong>${value}</strong></div>`).join("") : "—";
+    const cards = c.cards.sort((a,b)=>b[prefs.sort]-a[prefs.sort]);
+    return `${filters}
+      <p>${prefs.basis==="activity" ? tr("Dates reflect the last message and can change after a sale.","Tanggal mengikuti pesan terakhir dan bisa berubah setelah penjualan.") :
+      tr("Record dates below in All available. Periods exclude undated sales.","Isi tanggal di bawah lewat Semua data. Filter periode mengecualikan penjualan tanpa tanggal.")}
+      ${tr("Undated","Tanpa tanggal")}: ${r.missing}. ${tr("Seller orders returned by Cardtell only.","Hanya pesanan penjual yang tersedia di Cardtell.")}
+      ${r.invalid ? tr("Invalid amounts excluded","Nilai tidak valid diabaikan")+" · "+r.invalid:""}</p>
+      ${range.start?`<p>${range.start} – ${range.end} · ${tr("Compared with the preceding","Dibandingkan dengan")} ${range.days} ${tr("days from","hari sebelumnya mulai")} ${range.previous}</p>`:""}
+      <div class="ctd-kpis">
+        ${metric(tr("Gross sales","Penjualan kotor"),"gross",true)}
+        ${metric(t().statCompleted,"count")}
+        ${metric(tr("Average order","Rata-rata pesanan"),"avg",true)}
+        ${metric(tr("Unique buyer names","Nama pembeli unik"),"unique")}
+        <div class="ctd-stat-card"><small>${tr("Open now incl. offers","Berjalan termasuk tawaran")} (${r.open})</small><b>${formatIDR(r.pending)}</b></div>
+      </div>
+      <section><h3>${tr("Completed order value","Nilai pesanan selesai")} · ${units[r.unit]}</h3>
+        ${bars ? `<div class="ctd-bars">${bars}</div><div class="ctd-rank"><span>${r.series[0][0]}</span><span>${tr("Peak","Puncak")} ${formatIDR(peak)}</span><span>${r.series.at(-1)[0]}</span></div>` : tr("No dated orders for this period.","Tidak ada pesanan bertanggal dalam periode ini.")}
+      </section>
+      <div class="ctd-split"><section><h3>${tr("Top buyers","Pembeli teratas")}</h3>
+        ${ranking(c.buyers.map(([name,value])=>[name,formatIDR(value)]))}</section>
+        <section><h3>${tr("Top cards","Kartu terlaris")} · ${c.detailed}/${c.count} ${tr("orders itemized","pesanan dirinci")}</h3>
+        ${select("sort",tr("Sort","Urutkan"),{amount:tr("Revenue","Omzet"),qty:tr("Quantity","Jumlah")})}
+        ${ranking(cards.map(card=>[card.name,card.qty+" × · "+formatIDR(card.amount)]))}
+        ${!cards.length ? tr("Add card details below to rank sales.","Isi rincian kartu di bawah untuk melihat peringkat."):""}</section></div>
+      <details class="ctd-history"><summary>${tr("Saved snapshots","Riwayat tersimpan")} (${snapshots.length})</summary>
+        <p>${tr("Save all available seller totals for today, regardless of filters. One snapshot per day per Chrome profile, shared across logins.",
+        "Simpan total semua pesanan penjual hari ini tanpa filter. Satu ringkasan per hari untuk semua akun di profil Chrome ini.")}</p>
+        <button class="ctd-btn" data-save="today" ${isLoading||lastError||!rawResponse?"disabled":""}>${tr("Save today's totals","Simpan total hari ini")}</button>
+        ${snapshots.length?`<button class="ctd-btn" data-save="clear">${tr("Clear history","Hapus riwayat")}</button>`:""}
+        ${snapshots.map(item=>`<div class="ctd-rank"><strong>${escapeHtml(item.date)}</strong><span>${t().statCompleted} (${Number(item.count)}) · ${formatIDR(item.gross)}</span><span>${t().statOngoing} · ${formatIDR(item.pending)}</span></div>`).join("")}
+      </details>
+      <section><h3>${tr("Completed seller orders","Pesanan penjual selesai")} · ${c.count}</h3>
+      ${storageError ? tr("Local storage unavailable.","Penyimpanan lokal tidak tersedia.") : ""}
+      ${r.rows.map(({order:o,amount,date})=>`<div class="ctd-sale">
+        ${orderLink(o)}<span>${escapeHtml(o.counterparty_name)}</span><span>${date||"—"}</span>
+        <strong>${formatIDR(amount)}</strong>
+        ${o.order_slug ? `<button class="ctd-btn" data-edit="${escapeHtml(o.order_slug)}">${tr("Sale details","Rincian jual")}</button>`:""}
+      </div>`).join("")}</section>`;
+  }
+
+  function editSale(slug) {
+    const order = orders.find(o=>o.order_slug===slug && o.order_role==="seller" && isComplete(o.order_status));
+    if (!order) return;
+    const note = notes.get(slug);
+    const total = Number(order.total);
+    const editor = document.createElement("dialog");
+    editor.id = "ctd-editor";
+    editor.innerHTML = `<form><h3>${escapeHtml(slug)} · ${formatIDR(total)}</h3>
+      <p>${tr("Optional details saved in this Chrome profile. Enter the total for each line.","Rincian opsional tersimpan di profil Chrome ini. Masukkan nilai total per baris.")}</p>
+      <label>${tr("Sale date","Tanggal penjualan")} <input type="date" name="date" min="2000-01-01" max="${today()}" value="${CTDSales.dateKey(note?.date)}"></label>
+      <div id="ctd-lines"></div>
+      <button type="button" class="ctd-btn" id="ctd-add">+ ${tr("Card","Kartu")}</button>
+      <p role="alert"></p>
+      <button type="button" class="ctd-btn" id="ctd-cancel">${t().close}</button>
+      <button class="ctd-btn primary">${tr("Save","Simpan")}</button></form>`;
+    overlay.append(editor);
+    const form = editor.querySelector("form");
+    const add = ({name="",qty=1,amount=""}={}) => {
+      const line = document.createElement("div");
+      line.className = "ctd-line";
+      line.innerHTML = `<label>${tr("Card","Kartu")}<input required maxlength="120" name="card" value="${escapeHtml(name)}"></label>
+        <label>${tr("Qty","Jumlah")}<input required type="number" min="1" name="qty" value="${Number(qty)}"></label>
+        <label>Total Rp<input required type="number" min="0" name="amount" value="${amount===""?"":Number(amount)}"></label>
+        <button type="button" class="ctd-btn" aria-label="${tr("Remove","Hapus")}">×</button>`;
+      line.querySelector("button").onclick=()=>line.remove();
+      form.querySelector("#ctd-lines").append(line);
+    };
+    note?.items.forEach(add);
+    form.querySelector("#ctd-add").onclick=()=>add();
+    form.querySelector("#ctd-cancel").onclick=()=>editor.close();
+    editor.onclose=()=>editor.remove();
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const date=form.elements.date.value;
+      const items=[...form.querySelectorAll(".ctd-line")].map(line=>{
+        const [name,qty,amount]=line.querySelectorAll("input");
+        return {name:name.value.trim(),qty:Number(qty.value),amount:Number(amount.value)};
+      });
+      const error=form.querySelector("[role=alert]");
+      if (items.length && (items.some(item=>!item.name) || items.reduce((n,i)=>n+i.amount,0)!==total)) {
+        error.textContent=tr("Name each card. Line amounts must add up to ","Isi nama kartu. Total semua baris harus sama dengan ")+formatIDR(total);
+        return;
+      }
+      try {
+        if (!date && !items.length) {
+          await chrome.storage.local.remove(storageKey(slug));
+          notes.delete(slug);
+        } else {
+          const entry={date,items,total};
+          await chrome.storage.local.set({[storageKey(slug)]:entry});
+          notes.set(slug,entry);
+        }
+        editor.close();
+        render();
+      } catch { error.textContent=tr("Could not save locally.","Gagal menyimpan di perangkat."); }
+    };
+    editor.showModal();
+  }
+
+  const body = document.getElementById("ctd-body");
+  body.addEventListener("click",event=>{
+    const link = event.target.closest(".ctd-order-link");
+    if (link) openOrder(link.dataset.slug,link.dataset.role);
+    if (event.target.dataset.save) saveSnapshot(event.target.dataset.save === "clear");
+    if (event.target.dataset.edit) editSale(event.target.dataset.edit);
+  });
+  body.addEventListener("change",event=>{
+    const key=event.target.dataset.pref;
+    if (!key || !Object.hasOwn(prefs,key)) return;
+    prefs[key]=event.target.value;
+    render();
+    body.querySelector(`[data-pref="${key}"]`)?.focus({preventScroll:true});
+  });
+  document.getElementById("ctd-sales").onclick=()=>{
+    salesOpen=!salesOpen;
+    body.scrollTop=0;
+    render();
+  };
+  loadNotes();
 
   function syncStaticLabels() {
     const dict = t();
@@ -580,6 +810,16 @@
       ? `<div class="ctd-error">${escapeHtml(lastError)}</div>`
       : "";
 
+    overlay.classList.toggle("ctd-analytics",salesOpen);
+    document.getElementById("ctd-sales").textContent = salesOpen ? tr("← Orders","← Pesanan") : tr("Sales analytics","Analisis penjualan");
+    if (salesOpen) {
+      const expanded = bodyEl.querySelector("details")?.open;
+      bodyEl.innerHTML = errBanner + salesView();
+      const history = bodyEl.querySelector("details");
+      if (history && expanded) history.open = true;
+      return;
+    }
+
     if (activeTab === "raw") {
       const sample = rawResponse ? JSON.stringify(rawResponse, null, 2) : dict.noData;
       bodyEl.innerHTML = `${errBanner}<pre class="ctd-raw">${escapeHtml(sample)}</pre>`;
@@ -637,7 +877,7 @@
             <strong>${escapeHtml(o.counterparty_name)}</strong>
             <span class="ctd-role ${escapeHtml(counterpartyRole)}">${escapeHtml(roleLabel)}</span>
           </div>
-          <div class="ctd-subtext">${escapeHtml(o.order_slug)}</div>
+          <div>${orderLink(o)}</div>
           ${o.awaiting_me ? `<span class="ctd-await">${dict.awaitingYou}</span>` : ""}
         </td>
         <td>
@@ -682,7 +922,14 @@
   }
 
   // --- Events ---
-  fab.addEventListener("click", () => {
+  fab.addEventListener("click", (e) => {
+    if (fab.dataset.state === "action" && (e.target.id === "ctd-fab-badge" || e.detail === 0)) {
+      salesOpen = false;
+      searchQuery = "";
+      document.getElementById("ctd-search").value = "";
+      body.scrollTop = 0;
+      overlay.querySelector('[data-tab="action"]').click();
+    }
     overlay.classList.add("open");
     if (!rawResponse) fetchOrders();
   });
