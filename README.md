@@ -30,7 +30,7 @@ Ringkasan mengikuti peran yang dipilih dan hanya mencakup data yang dikembalikan
 1. [Unduh ZIP](https://github.com/iangumi/ct-orders-dashboard/archive/refs/heads/main.zip) dan ekstrak ke folder yang akan kamu simpan.
 2. Buka `chrome://extensions` dan aktifkan **Developer mode**.
 3. Klik **Load unpacked** dan pilih folder yang berisi `manifest.json`.
-4. Masuk ke [cardtell.id](https://cardtell.id), segarkan halaman, lalu klik **Orders Dashboard** atau **Dasbor Pesanan** di kanan bawah.
+4. Masuk ke [cardtell.id](https://cardtell.id), segarkan halaman, lalu klik ikon empat kotak emas di kanan bawah. Arahkan kursor atau gunakan Tab untuk melihat nama tombol. Angka merah menunjukkan jumlah pesanan yang perlu ditanggapi atau punya pesan baru sesuai peran yang dipilih. Titik biru berarti ada pesanan berjalan tanpa pemberitahuan tersebut.
 
 **Pembaruan** — Ekstrak ZIP terbaru ke folder yang sama, klik ikon **Reload** pada ekstensi di `chrome://extensions`, lalu segarkan halaman Cardtell.
 
@@ -48,4 +48,4 @@ Proyek komunitas ini tidak berafiliasi dengan Cardtell. Perubahan API Cardtell d
 
 This free Chrome extension shows completed sales and ongoing trades side by side, with order counts and gross IDR totals for the selected role. Pending offers count toward ongoing trades. Totals cover the records Cardtell returns. Filter orders, check unread messages, and export matching rows to CSV.
 
-[Download the ZIP](https://github.com/iangumi/ct-orders-dashboard/archive/refs/heads/main.zip), extract it, and enable **Developer mode** at `chrome://extensions`. Choose **Load unpacked**, select the folder containing `manifest.json`, then sign in to Cardtell and refresh the page. Click **Orders Dashboard** in the lower-right corner.
+[Download the ZIP](https://github.com/iangumi/ct-orders-dashboard/archive/refs/heads/main.zip), extract it, and enable **Developer mode** at `chrome://extensions`. Choose **Load unpacked**, select the folder containing `manifest.json`, then sign in to Cardtell and refresh the page. Click the gold grid near the lower right of the feed. Hover or focus it to reveal the dashboard label. For the selected role, a red count means orders awaiting a reply or with unread messages. A blue dot means ongoing orders only.
