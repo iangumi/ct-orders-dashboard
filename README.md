@@ -1,10 +1,30 @@
 # Cardtell Orders Dashboard
 
-Cek total penjualan, pantau transaksi yang masih berjalan, dan temukan pesanan yang perlu kamu balas di [Cardtell](https://cardtell.id). Gratis untuk Chrome.
+Pantau omzet, bandingkan penjualan antarperiode, dan lihat kartu terlaris langsung di [Cardtell](https://cardtell.id). Gratis untuk Chrome.
 
-*Track gross sales, monitor ongoing orders, and see which conversations need a reply. Free for Chrome.*
+*Track gross sales, compare periods, and see your best-selling cards on Cardtell. Free for Chrome.*
 
 [**Unduh ZIP · Download ZIP**](https://github.com/iangumi/ct-orders-dashboard/archive/refs/heads/main.zip)
+
+## Tren penjualan · Sales trends
+
+**Contoh dengan data simulasi · Sample data**
+
+Bandingkan omzet, jumlah pesanan selesai, dan rata-rata nilai pesanan dengan periode sebelumnya. Grafik ini memakai tanggal penjualan yang diisi manual.
+
+*Compare gross sales, completed orders, and average order value with the previous period. This daily chart uses manually recorded sale dates.*
+
+![Grafik omzet harian dan perbandingan dua periode 30 hari · Daily sales and two 30-day periods compared](docs/sales-overview.png)
+
+## Pembeli teratas dan kartu terlaris · Top buyers and cards
+
+Pembeli diurutkan berdasarkan total belanja. Setelah kamu mengisi rincian kartu, urutkan kartu berdasarkan omzet atau jumlah terjual.
+
+*Buyers are ranked by total spend. Enter card details to rank cards by revenue or units sold.*
+
+![Contoh peringkat pembeli dan kartu berdasarkan omzet · Sample buyer and card rankings by revenue](docs/sales-rankings.png)
+
+## Kelola pesanan · Manage orders
 
 ![Dasbor penjual dengan total penjualan dan daftar pesanan · Seller dashboard with sales totals and orders](docs/dashboard.png)
 
