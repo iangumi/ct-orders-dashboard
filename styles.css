@@ -1,42 +1,73 @@
-/* Floating trigger button positioned near the bottom-right widget */
+/* Keep the right edge fixed while the label expands toward the feed. */
 #ctd-fab {
+  --ctd-size: 40px;
   position: fixed;
-  bottom: 84px;
-  right: 20px;
+  right: calc(max(0px, 50% - 256px) + 40px);
+  bottom: 106px;
   z-index: 999990;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 16px;
-  background: #0f172a;
-  color: #f8fafc;
-  border: 1px solid #334155;
+  justify-content: flex-end;
+  box-sizing: border-box;
+  height: var(--ctd-size);
+  min-width: var(--ctd-size);
+  padding: 0 calc((var(--ctd-size) - 22px) / 2);
+  background: #0c0d10;
+  color: #e2bb3e;
+  border: 1px solid #343945;
   border-radius: 999px;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  font-size: 13px;
-  font-weight: 600;
+  font: 600 13px/1.3 system-ui, sans-serif;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-  transition: transform 0.15s ease, background 0.15s ease;
+  transition: background 180ms, border-color 180ms;
 }
 
-#ctd-fab:hover {
-  background: #1e293b;
-  transform: translateY(-1px);
+#ctd-fab svg { flex: none; }
+#ctd-fab[data-state="action"] { background: #21232a; }
+#ctd-fab:is(:hover, :focus-visible) { border-color: currentColor; }
+#ctd-fab:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+
+#ctd-fab-label {
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  max-width: 0;
+  opacity: 0;
+  transition: max-width 180ms, opacity 180ms, margin 180ms;
 }
 
-#ctd-fab .ctd-badge {
-  background: #ef4444;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  padding: 2px 7px;
+#ctd-fab:is(:hover, :focus-visible) #ctd-fab-label {
+  max-width: 12em;
+  margin-right: 8px;
+  opacity: 1;
+}
+
+#ctd-fab-badge {
+  position: absolute;
+  top: -5px;
+  right: -6px;
+  box-sizing: border-box;
+  min-width: 20px;
+  padding: 0 4px;
+  background: #cf2538;
+  color: white;
+  border: 1px solid #101827;
   border-radius: 999px;
-  display: none;
+  font: 700 11px/18px system-ui, sans-serif;
+  text-align: center;
 }
 
-#ctd-fab .ctd-badge.show {
-  display: inline-block;
+#ctd-fab[data-state="ongoing"] #ctd-fab-badge {
+  top: 0;
+  right: 0;
+  min-width: 10px;
+  height: 10px;
+  background: #60a5fa;
+}
+
+#ctd-fab[data-state="idle"] #ctd-fab-badge { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  #ctd-fab, #ctd-fab-label { transition: none; }
 }
 
 /* Fullscreen overlay modal */
