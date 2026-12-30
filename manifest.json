@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
   "name": "Cardtell Orders Dashboard",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Adds a clean, full-screen orders and transactions dashboard overlay to cardtell.id.",
   "permissions": ["storage"],
   "host_permissions": ["https://cardtell.id/*"],
   "content_scripts": [
     {
       "matches": ["https://cardtell.id/*"],
-      "js": ["content.js"],
+      "js": ["sales.js", "content.js"],
       "css": ["styles.css"],
       "run_at": "document_idle"
     }
