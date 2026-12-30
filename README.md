@@ -1,50 +1,51 @@
-# Orders Dashboard for Cardtell.id
+# Cardtell Orders Dashboard
 
-Ekstensi Chrome gratis & open-source untuk menampilkan transaksi `cardtell.id` dalam tampilan dasbor layar penuh yang lebih rapi, lengkap dengan filter status, pemisahan peran **Penjual vs Pembeli**, pencarian cepat, ekspor CSV, dan dukungan **Bahasa Indonesia / English**.
+**Berapa total penjualanmu di Cardtell? Berapa nilai transaksi yang masih berjalan?**
 
-> *Free, open-source Chrome extension that adds a full-screen transactions & orders dashboard overlay to `cardtell.id`—with status tabs, Seller/Buyer role filtering, card thumbnails, CSV export, and EN/ID toggle.*
+Pilih **Penjual (Toko)** untuk melihat jumlah pesanan dan nilai rupiah di kategori **Selesai** dan **Pesanan Berjalan**. Ekstensi Chrome gratis ini juga menandai pesanan yang perlu kamu tanggapi langsung di [Cardtell](https://cardtell.id).
 
----
+![Dasbor penjual dengan ringkasan nilai penjualan, transaksi berjalan, dan daftar pesanan](docs/dashboard.png)
 
-## Fitur Utama / Features
-- **Tampilan layar penuh** yang mudah dibaca (tidak lagi menyempit di widget pojok kanan bawah).
-- **Filter status lengkap:** Berjalan, Perlu Aksi / Belum Dibaca, Penawaran (`offer`), Deal, Dikirim (`shipped`), Tiba (`arrived`), Selesai (`complete`/`resolved`), Batal/Kedaluwarsa (`canceled`/`expired`).
-- **Pemisahan peran:** `Penjual (Toko)` vs `Pembeli` vs `Semua`.
-- **Thumbnail kartu & kondisi:** Menampilkan preview kartu (`NM`, `LP`, `MP`, `PSA 9/10`, dll) + jumlah ekstra.
-- **Total & selisih harga nego (`total_delta`)** serta hitung mundur masa kedaluwarsa (`order_expires_at`).
-- **Pencarian cepat** berdasarkan nama pembeli, slug pesanan (`MP-...`), atau aktivitas terakhir.
-- **Export CSV** untuk pembukuan.
-- **Bahasa Indonesia & English** (klik tombol `ID / EN` di kanan atas).
+*Contoh tampilan yang disunting untuk menyamarkan nama pembeli dan nomor pesanan.*
 
----
+| Ringkasan penjual | Jumlah pesanan | Nilai total |
+| --- | ---: | ---: |
+| Selesai | 62 | Rp26.143.200 |
+| Berjalan | 8 | Rp4.471.100 |
 
-## Cara Pasang / Installation (Gratis, Tanpa Chrome Web Store)
+**Selesai** menjumlahkan nilai pesanan berstatus `complete` atau `resolved`. Angka ini menunjukkan nilai penjualan kotor, bukan laba bersih. **Berjalan** mencakup penawaran, deal, pesanan yang dikirim, dan pesanan yang sudah tiba. Nilainya masih bisa berubah.
 
-1. **Download repo ini:**
-   - Klik tombol hijau **`<> Code`** → **`Download ZIP`**, lalu **extract** folder zip-nya ke lokasi yang mudah diingat (misal: `Documents/cardtell-orders-dashboard`).
-2. **Buka halaman ekstensi Chrome:**
-   - Ketik `chrome://extensions` di address bar Chrome dan tekan Enter.
-3. **Aktifkan Developer Mode:**
-   - Nyalakan toggle **Developer mode** di pojok kanan atas.
-4. **Load ekstensi:**
-   - Klik **`Load unpacked`**, lalu pilih folder hasil extract tadi (folder yang berisi `manifest.json`).
-5. **Selesai!**
-   - Buka atau refresh **`https://cardtell.id`**. Akan muncul tombol melayang **Dasbor Pesanan / Orders Dashboard** di pojok kanan bawah.
+Ringkasan mengikuti peran yang dipilih dan hanya mencakup data yang dikembalikan Cardtell. Riwayatnya mungkin tidak lengkap. Pencarian dan tab status menyaring tabel tanpa mengubah angka ringkasan.
 
-### Cara Update
-Jika ada pembaruan di masa depan, download & extract versi terbaru, timpa file di folder yang sama, lalu klik ikon **reload** pada kartu ekstensi di `chrome://extensions` dan refresh `cardtell.id`.
+## Fitur
 
----
+- Pilih **Perlu Aksi / Belum Dibaca** untuk menemukan pesanan yang menunggu balasan atau punya pesan baru.
+- Beralih antara penjual, pembeli, dan semua peran. Cari berdasarkan nama, nomor pesanan, status, atau jenis aktivitas terakhir.
+- Periksa gambar kartu, kondisi, jumlah, selisih harga nego, dan waktu tersisa sebelum pesanan kedaluwarsa.
+- Ekspor hasil yang sudah disaring ke CSV untuk pembukuan.
+- Data diperbarui setiap dua menit. Klik **Muat Ulang** untuk mengecek lebih cepat atau **EN / ID** untuk mengganti bahasa.
 
-## Keamanan & Privasi / Security & Privacy
-- **100% lokal di browser:** Ekstensi ini hanya membaca endpoint `https://cardtell.id/api/chat/conversations` menggunakan sesi login aktif kamu sendiri.
-- **Tidak mengirim data ke server luar:** Tidak ada analitik, pelacak, iklan, atau backend pihak ketiga.
-- **Open-source:** Seluruh kode (`manifest.json`, `content.js`, `styles.css`) terbuka dan bisa langsung diperiksa di repositori ini.
+## Cara memasang di Chrome
 
----
+1. [Unduh ZIP](https://github.com/iangumi/ct-orders-dashboard/archive/refs/heads/main.zip) dan ekstrak ke folder yang akan kamu simpan.
+2. Buka `chrome://extensions` dan aktifkan **Developer mode**.
+3. Klik **Load unpacked** dan pilih folder yang berisi `manifest.json`.
+4. Masuk ke [cardtell.id](https://cardtell.id), segarkan halaman, lalu klik **Orders Dashboard** atau **Dasbor Pesanan** di kanan bawah.
 
-## Disclaimer
-Proyek ini adalah alat komunitas independen dan **tidak berafiliasi secara resmi** dengan `cardtell.id`.
+**Pembaruan** — Ekstrak ZIP terbaru ke folder yang sama, klik ikon **Reload** pada ekstensi di `chrome://extensions`, lalu segarkan halaman Cardtell.
 
-## Dukung Pengembangan / Support
-Jika ekstensi ini membantu menghemat waktu pantau transaksi, kamu bisa traktir es kopi / booster pack lewat [Trakteer](https://trakteer.id/iangumi).
+**Tombol tidak muncul?** Pastikan ekstensi aktif dan halaman Cardtell sudah dimuat ulang. Jika tabel kosong, periksa sesi login, pilih **Semua** untuk peran dan status, lalu kosongkan pencarian.
+
+## Privasi dan dukungan
+
+Ekstensi membaca `/api/chat/conversations` di Cardtell menggunakan sesi login aktif dan menyimpan pilihan bahasa di browser. Tidak ada server analitik milik ekstensi. CSV dan tampilan JSON mentah dapat memuat data pribadi. Samarkan informasi tersebut sebelum membagikan contoh atau [melaporkan masalah](https://github.com/iangumi/ct-orders-dashboard/issues).
+
+Proyek komunitas ini tidak berafiliasi dengan Cardtell. Perubahan API Cardtell dapat memengaruhi dasbor.
+
+[Dukung pengembangan lewat Trakteer](https://trakteer.id/iangumi)
+
+## English overview
+
+This free Chrome extension shows completed sales and ongoing trades side by side, with order counts and gross IDR totals for the selected role. Pending offers count toward ongoing trades. Totals cover the records Cardtell returns. Filter orders, check unread messages, and export matching rows to CSV.
+
+[Download the ZIP](https://github.com/iangumi/ct-orders-dashboard/archive/refs/heads/main.zip), extract it, and enable **Developer mode** at `chrome://extensions`. Choose **Load unpacked**, select the folder containing `manifest.json`, then sign in to Cardtell and refresh the page. Click **Orders Dashboard** in the lower-right corner.
