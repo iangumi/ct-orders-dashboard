@@ -2,7 +2,7 @@
 
 Pesanan mana yang perlu kamu balas? Berapa omzet toko bulan ini? Cek keduanya langsung di [Cardtell](https://cardtell.id/) lewat satu extension gratis untuk Google Chrome di komputer.
 
-**[Download extension v1.2.0 (ZIP)](https://github.com/iangumi/ct-orders-dashboard/raw/53e09dca3e73ffb0701525fe11165f81a9e405a9/docs/Cardtell-Orders-Dashboard-v1.2.0.zip)** · [Cara install](#cara-install) · [Buka dashboard](#buka-dashboard) · [Analisis penjualan](#analisis-penjualan)
+**[Download extension v1.2.1 (ZIP)](https://github.com/iangumi/ct-orders-dashboard/raw/99c4c8debeca496f4b2f9a1d2f0ef84ad5a441ee/docs/Cardtell-Orders-Dashboard-v1.2.1.zip)** · [Cara install](#cara-install) · [Buka dashboard](#buka-dashboard) · [Analisis penjualan](#analisis-penjualan)
 
 ## Cara install
 
@@ -12,7 +12,7 @@ Download ZIP di atas, lalu extract ke folder yang akan kamu simpan. Buka tab bar
 
 1. Aktifkan **Developer mode** di pojok kanan atas.
 2. Klik **Load unpacked** di kiri atas.
-3. Pilih folder **Cardtell-Orders-Dashboard-v1.2.0** yang berisi `manifest.json`.
+3. Pilih folder **Cardtell-Orders-Dashboard-v1.2.1** yang berisi `manifest.json`.
 4. Pastikan **Cardtell Orders Dashboard** sudah aktif. Login ke [Cardtell](https://cardtell.id/), lalu refresh halaman.
 
 ## Buka dashboard
@@ -137,6 +137,7 @@ Proyek komunitas ini independen dari Cardtell. Jika kamu menemukan kendala, sert
 <details>
 <summary>Riwayat versi</summary>
 
+- **v1.2.1** — Memperbaiki tombol nomor pesanan saat tab Jual atau Beli menampilkan notifikasi.
 - **v1.2.0** — Klik nomor pesanan untuk membuka percakapan, akses cepat dari angka merah, analisis penjualan, peringkat, dan snapshot lokal.
 - **v1.1.0** — Tombol dashboard di atas ikon bendera dengan indikator transaksi.
 - **v1.0.0** — Dashboard pesanan, filter transaksi, dan export CSV.
