@@ -353,8 +353,69 @@
   // --- UI Injection ---
   const fab = document.createElement("button");
   fab.id = "ctd-fab";
-  fab.innerHTML = `<span id="ctd-fab-label">${t().fab}</span><span class="ctd-badge" id="ctd-fab-badge">0</span>`;
+  fab.type = "button";
+  fab.innerHTML = `
+    <span id="ctd-fab-label">${t().fab}</span>
+    <svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20" fill="currentColor">
+      <rect x="1" y="1" width="8" height="8" rx="2"/>
+      <rect x="11" y="1" width="8" height="8" rx="2"/>
+      <rect x="1" y="11" width="8" height="8" rx="2"/>
+      <rect x="11" y="11" width="8" height="8" rx="2"/>
+    </svg>
+    <span aria-hidden="true" id="ctd-fab-badge"></span>`;
   document.body.appendChild(fab);
+
+  // Look for the two stacked controls near the lower right of Cardtell's
+  // centered feed. Avoid depending on generated classes or translated labels.
+  function controlAt(x, y) {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (el === fab || fab.contains(el)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width >= 32 && r.width <= 56 && Math.abs(r.width - r.height) < 2 &&
+          parseFloat(getComputedStyle(el).borderRadius) >= r.width / 2) return r;
+    }
+  }
+
+  function alignLauncher() {
+    const width = document.documentElement.clientWidth;
+    const height = document.documentElement.clientHeight;
+    const edge = Math.min(width, width / 2 + 256);
+    for (const inset of [60, 36, 24]) {
+      const x = edge - inset;
+      const lower = controlAt(x, height - 30);
+      const upper = controlAt(x, height - 78);
+      if (!lower || !upper) continue;
+      const gap = lower.top - upper.bottom;
+      if (Math.abs(lower.left - upper.left) > 2 || Math.abs(lower.width - upper.width) > 2 ||
+          gap < 0 || gap > 24) continue;
+      fab.style.setProperty("--ctd-size", `${upper.width}px`);
+      fab.style.right = `${width - upper.right}px`;
+      fab.style.bottom = `${height - upper.top + gap}px`;
+      return;
+    }
+    fab.style.removeProperty("--ctd-size");
+    fab.style.removeProperty("right");
+    fab.style.removeProperty("bottom");
+  }
+
+  // Cardtell can mount the controls after document_idle or replace them on navigation.
+  let pendingAlignment = false;
+  function scheduleAlignment() {
+    if (pendingAlignment) return;
+    pendingAlignment = true;
+    requestAnimationFrame(() => {
+      pendingAlignment = false;
+      alignLauncher();
+    });
+  }
+  window.addEventListener("resize", scheduleAlignment);
+  new MutationObserver((changes) => {
+    if (changes.some(({ target }) => !fab.contains(target) && !overlay.contains(target))) {
+      scheduleAlignment();
+    }
+  }).observe(document.body, { childList: true, subtree: true });
+  scheduleAlignment();
+
 
   const overlay = document.createElement("div");
   overlay.id = "ctd-overlay";
@@ -465,12 +526,12 @@
     const ongoingValue = ongoing.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
     const completedValue = completed.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
 
-    const badge = document.getElementById("ctd-fab-badge");
-    if (badge) {
-      const count = actionNeeded.length || ongoing.length;
-      badge.textContent = count;
-      badge.classList.toggle("show", count > 0);
-    }
+    const count = actionNeeded.length;
+    fab.dataset.state = count ? "action" : ongoing.length ? "ongoing" : "idle";
+    document.getElementById("ctd-fab-badge").textContent = count > 99 ? "99+" : count || "";
+    const status = count ? ` · ${dict.tabAction}: ${count}`
+      : ongoing.length ? ` · ${dict.tabOngoing}: ${ongoing.length}` : "";
+    fab.setAttribute("aria-label", dict.fab + status);
 
     const meta = document.getElementById("ctd-meta");
     if (meta) {
