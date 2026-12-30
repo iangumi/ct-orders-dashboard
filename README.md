@@ -30,6 +30,26 @@ Klik **ikon empat kotak emas** di kanan bawah, tepat di atas tombol bendera. Gun
 | 🔴 | Angka merah menunjukkan jumlah pesanan yang menunggu balasan atau punya pesan baru. Pilih **Perlu Aksi / Belum Dibaca** untuk melihat daftarnya. | The red number counts orders awaiting a reply or with unread messages. Select **Action / Unread** to see them. |
 | 🔵 | Ada pesanan berjalan tanpa pesan baru atau balasan yang tertunda. | Orders are ongoing with no unread messages or replies due. |
 
+## Pintasan · Shortcuts
+
+| Bahasa Indonesia | English |
+|---|---|
+| Klik angka merah untuk langsung melihat **Perlu Aksi / Belum Dibaca**. Pencarian sebelumnya akan dikosongkan. | Click the red count to open **Action / Unread** and clear the previous search. |
+| Klik nomor pesanan **↗** untuk membuka percakapan di **Transaksi**. Jika tampilan Cardtell berubah, cari nomor tersebut secara manual. | Click an order number **↗** to open its conversation in **Transactions**. If Cardtell changes its controls, look up the number manually. |
+
+## Analisis penjualan · Sales analytics
+
+| Bahasa Indonesia | English |
+|---|---|
+| Buka **Analisis penjualan** untuk melihat omzet, jumlah pesanan selesai, rata-rata nilai pesanan, dan pembeli teratas. Analisis selalu memakai peran penjual. | Open **Sales analytics** to check gross sales, completed orders, average order value and top buyers. Analytics always uses seller orders. |
+| Pilih periode untuk membandingkan dengan rentang sebelumnya yang sama panjang. Nilai berjalan termasuk tawaran dan selalu menunjukkan kondisi terkini. | Select a period to compare with the preceding equal number of days. Open value includes offers and always reflects the current total. |
+| **Pesan terakhir** menunjukkan aktivitas percakapan. Untuk grafik berdasarkan tanggal penjualan, pilih **Semua data → Rincian jual**, isi tanggal, lalu pilih **Tanggal penjualan**. | **Last message** tracks conversation activity. For sale-date charts, choose **All available → Sale details**, enter dates, then select **Sale date**. |
+| Isi nama, jumlah, dan total per baris untuk peringkat kartu. Jumlah nilai semua baris harus sama dengan nilai pesanan. | Enter card names, quantities and line totals for card rankings. The lines must add up to the order value. |
+| **Riwayat tersimpan** menyimpan total kumulatif tanpa filter secara manual, satu per hari per profil Chrome. Menyimpan ulang pada hari yang sama mengganti angka sebelumnya. | **Saved snapshots** manually records cumulative unfiltered totals once per day per Chrome profile. Saving again that day replaces the previous snapshot. |
+
+Tanggal dan rincian kartu disimpan lokal. Kosongkan tanggal dan hapus semua baris lalu simpan untuk menghapus rincian. Riwayat tersimpan berlaku untuk semua akun di profil Chrome yang sama.  
+*Dates and card details stay local. Clear the date and remove all lines, then save to delete an entry. Snapshots are shared across logins in the same Chrome profile.*
+
 ## Cek penjualan · Review sales
 
 | Bahasa Indonesia | English |
