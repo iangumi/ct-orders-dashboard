@@ -2,7 +2,7 @@
 
 Pesanan mana yang perlu kamu balas? Berapa omzet toko bulan ini? Cek keduanya langsung di [Cardtell](https://cardtell.id/) lewat satu extension gratis untuk Google Chrome di komputer.
 
-**[Download extension v1.2.1 (ZIP)](https://github.com/iangumi/ct-orders-dashboard/raw/99c4c8debeca496f4b2f9a1d2f0ef84ad5a441ee/docs/Cardtell-Orders-Dashboard-v1.2.1.zip)** · [Cara install](#cara-install) · [Buka dashboard](#buka-dashboard) · [Analisis penjualan](#analisis-penjualan)
+**[Download extension v1.3.0 (ZIP)](https://github.com/iangumi/ct-orders-dashboard/raw/46a388ad40c1c5d23410aa67f98ff4ade19237e8/docs/Cardtell-Orders-Dashboard-v1.3.0.zip)** · [Cara install](#cara-install) · [Buka dashboard](#buka-dashboard) · [Analisis penjualan](#analisis-penjualan)
 
 ## Cara install
 
@@ -12,7 +12,7 @@ Download ZIP di atas, lalu extract ke folder yang akan kamu simpan. Buka tab bar
 
 1. Aktifkan **Developer mode** di pojok kanan atas.
 2. Klik **Load unpacked** di kiri atas.
-3. Pilih folder **Cardtell-Orders-Dashboard-v1.2.1** yang berisi `manifest.json`.
+3. Pilih folder **Cardtell-Orders-Dashboard-v1.3.0** yang berisi `manifest.json`.
 4. Pastikan **Cardtell Orders Dashboard** sudah aktif. Login ke [Cardtell](https://cardtell.id/), lalu refresh halaman.
 
 ## Buka dashboard
@@ -33,6 +33,16 @@ Kalau tampilan awal berbahasa Inggris, klik **ID** di bagian atas dashboard untu
 
 Pilih **Penjual (Toko)** untuk melihat penjualan atau **Pembeli** untuk mengecek pembelian. Angka di bagian atas dan tanda pada tombol dashboard mengikuti peran yang kamu pilih.
 
+Klik kartu ringkasan untuk membuka daftar pesanan yang sesuai. Pencarian akan dikosongkan. Filter awal **Berjalan** tetap menampilkan semua pesanan aktif.
+
+| Ringkasan | Status | Contoh nilai |
+| --- | --- | ---: |
+| Potensial | Penawaran + Deal, termasuk deal yang belum dibayar | Rp698.000 |
+| Terkonfirmasi | Dikirim + Tiba | Rp898.000 |
+| Pesanan Berjalan | Potensial + Terkonfirmasi | Rp1.596.000 |
+
+**Tingkat penyelesaian** dihitung dari jumlah pesanan selesai (termasuk `resolved`) dibagi jumlah pesanan selesai, batal, dan kedaluwarsa. Klik kartu ini untuk melihat semua pesanan dengan status akhir. Tanda **—** berarti belum ada pesanan dengan status akhir.
+
 | Kalau kamu ingin… | Caranya |
 | --- | --- |
 | Membalas pesan pembeli | Buka **Perlu Aksi / Belum Dibaca**, lalu klik **nomor pesanan ↗** untuk membuka percakapan di Cardtell. |
@@ -48,6 +58,10 @@ Data diperbarui otomatis setiap dua menit. Klik **Muat Ulang** untuk mengecek le
 Klik **Analisis penjualan** di bagian atas dashboard. Bagian ini selalu menampilkan transaksi kamu sebagai penjual.
 
 ![Contoh grafik omzet harian dan perbandingan dengan 30 hari sebelumnya](docs/sales-overview.png)
+
+Untuk memperkirakan uang yang masih akan masuk, lihat **Estimasi penerimaan**. Dalam contoh ini, hanya Rp898.000 dari Rp1.596.000 pesanan berjalan yang sudah dikirim atau tiba. Klik **Rincian per status** untuk mengecek jumlah dan nilai tiap status.
+
+**Selesai + estimasi** menjumlahkan semua penjualan selesai yang tersedia dan estimasi penerimaan saat ini. Penawaran dan deal tidak ikut dihitung. Nilainya masih kotor sebelum biaya dan pencairan belum terjamin. Bagian **Ringkasan saat ini** tetap sama saat kamu mengganti periode grafik.
 
 **Contoh membaca laporan** — Dari data simulasi di atas, omzet naik 13,7% dan jumlah pesanan selesai naik 29,3%. Rata-rata nilai pesanan justru turun 12%. Artinya, kenaikan omzet bulan ini berasal dari lebih banyak pesanan dengan nilai rata-rata yang lebih kecil.
 
@@ -80,6 +94,8 @@ Untuk menghapus rincian, kosongkan tanggal, hapus semua baris kartu, lalu klik *
 <summary><strong>Cara menyimpan snapshot penjualan</strong></summary>
 
 Buka **Riwayat tersimpan** lalu klik **Simpan total hari ini**. Snapshot mencatat total kumulatif dari seluruh pesanan penjual yang tersedia, apa pun filter yang sedang aktif. Menyimpan lagi pada hari yang sama akan mengganti snapshot hari itu.
+
+Snapshot mulai v1.3.0 memisahkan estimasi penerimaan dan potensi penjualan. Snapshot lama tetap menampilkan nilai berjalan gabungan.
 
 Snapshot tersimpan di profil Chrome yang kamu gunakan. Jika kamu mengelola beberapa akun Cardtell, gunakan profil Chrome terpisah agar riwayat tiap akun tidak tercampur.
 
@@ -137,6 +153,7 @@ Proyek komunitas ini independen dari Cardtell. Jika kamu menemukan kendala, sert
 <details>
 <summary>Riwayat versi</summary>
 
+- **v1.3.0** — Ringkasan yang bisa diklik, pemisahan pesanan potensial dan terkonfirmasi, estimasi penerimaan, serta rincian per status.
 - **v1.2.1** — Memperbaiki tombol nomor pesanan saat tab Jual atau Beli menampilkan notifikasi.
 - **v1.2.0** — Klik nomor pesanan untuk membuka percakapan, akses cepat dari angka merah, analisis penjualan, peringkat, dan snapshot lokal.
 - **v1.1.0** — Tombol dashboard di atas ikon bendera dengan indikator transaksi.
