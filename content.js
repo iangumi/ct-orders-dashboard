@@ -233,14 +233,7 @@
     return "closed";
   };
 
-  const isOngoing = (status) =>
-    ["offer", "deal", "shipped", "arrived"].includes(String(status || "").toLowerCase());
-
-  const isComplete = (status) =>
-    ["complete", "resolved"].includes(String(status || "").toLowerCase());
-
-  const isClosed = (status) =>
-    ["canceled", "expired"].includes(String(status || "").toLowerCase());
+  const isComplete = status => CTDSales.matches("complete", status);
 
   const formatItemLabel = (item) => {
     if (item.condition === "sl" && item.grader) {
@@ -331,14 +324,8 @@
   function getFilteredOrders() {
     const q = searchQuery.trim().toLowerCase();
     return getRoleScopedOrders().filter((o) => {
-      if (activeTab === "ongoing" && !isOngoing(o.order_status)) return false;
       if (activeTab === "action" && !(o.awaiting_me || o.unread_count > 0)) return false;
-      if (activeTab === "offer" && o.order_status !== "offer") return false;
-      if (activeTab === "deal" && o.order_status !== "deal") return false;
-      if (activeTab === "shipped" && o.order_status !== "shipped") return false;
-      if (activeTab === "arrived" && o.order_status !== "arrived") return false;
-      if (activeTab === "complete" && !isComplete(o.order_status)) return false;
-      if (activeTab === "closed" && !isClosed(o.order_status)) return false;
+      if (!["all","action","raw"].includes(activeTab) && !CTDSales.matches(activeTab,o.order_status)) return false;
       if (!q) return true;
       return (
         String(o.order_slug || "").toLowerCase().includes(q) ||
@@ -447,6 +434,8 @@
           </select>
           <div class="ctd-tabs" id="ctd-tabs">
             <button class="ctd-tab active" data-tab="ongoing">${t().tabOngoing}</button>
+            <button class="ctd-tab" data-tab="potential"></button>
+            <button class="ctd-tab" data-tab="confirmed"></button>
             <button class="ctd-tab" data-tab="action">${t().tabAction}</button>
             <button class="ctd-tab" data-tab="offer">${t().tabOffer}</button>
             <button class="ctd-tab" data-tab="deal">${t().tabDeal}</button>
@@ -454,6 +443,7 @@
             <button class="ctd-tab" data-tab="arrived">${t().tabArrived}</button>
             <button class="ctd-tab" data-tab="complete">${t().tabComplete}</button>
             <button class="ctd-tab" data-tab="closed">${t().tabClosed}</button>
+            <button class="ctd-tab" data-tab="finalized"></button>
             <button class="ctd-tab" data-tab="all">${t().tabAll}</button>
             <button class="ctd-tab" data-tab="raw">${t().tabRaw}</button>
           </div>
@@ -558,7 +548,8 @@
     if (clear && !confirm(tr("Delete all saved snapshots?", "Hapus semua ringkasan tersimpan?"))) return;
     const date = today();
     const full = CTDSales.report(orders,notes,{},"activity","month");
-    const next = clear ? [] : [{date,gross:full.current.gross,count:full.current.count,pending:full.pending},
+    const next = clear ? [] : [{date,gross:full.current.gross,count:full.current.count,pending:full.pending,
+      potential:full.summary.potential.amount, confirmed:full.summary.confirmed.amount},
       ...snapshots.filter(item=>item.date!==date)];
     try {
       await chrome.storage.local.set({[snapshotKey]:next});
@@ -566,8 +557,35 @@
       storageError = false;
     } catch { storageError = true; }
     render();
-    const history = body.querySelector("details");
+    const history = body.querySelector(".ctd-history");
     if (history) history.open = true;
+  }
+
+  function financialOverview(summary) {
+    const dict = t();
+    const panel = (key, title, statuses) => `
+      <div class="ctd-stat-card">
+        <small>${title} (${summary[key].count})</small>
+        <b>${formatIDR(summary[key].amount)}</b>
+        <span>${statuses.map(([label]) => label).join(" + ")}</span>
+      </div>`;
+    const confirmed = [[dict.tabShipped,"shipped"], [dict.tabArrived,"arrived"]];
+    const potential = [[dict.tabOffer,"offer"], [dict.tabDeal,"deal"]];
+    return `<section class="ctd-finance">
+      <h3>${tr("Current seller overview · all available orders","Ringkasan saat ini · semua pesanan penjual")}</h3>
+      <div class="ctd-kpis">
+        ${panel("confirmed",tr("Expected revenue","Estimasi penerimaan"),confirmed)}
+        ${panel("potential",tr("Potential revenue","Potensi penjualan"),potential)}
+        <div class="ctd-stat-card"><small>${tr("Completed + expected","Selesai + estimasi")}</small>
+          <b>${formatIDR(summary.projected)}</b>
+          <span>${tr("Excludes offers and deals","Tanpa penawaran dan deal")}</span></div>
+      </div>
+      <details class="ctd-breakdown"><summary>${tr("Value by status","Rincian per status")}</summary>
+        ${[...confirmed,...potential,[dict.statCompleted,"complete"]].map(([label,key])=>
+          `<div class="ctd-rank"><span>${label} (${summary[key].count})</span><strong>${formatIDR(summary[key].amount)}</strong></div>`).join("")}
+        <p>${tr("Gross estimates before fees. Delivery does not guarantee payout.","Estimasi kotor sebelum biaya. Pengiriman belum menjamin pencairan.")}</p>
+      </details>
+    </section>`;
   }
 
   function salesView() {
@@ -610,6 +628,7 @@
         ${metric(tr("Unique buyer names","Nama pembeli unik"),"unique")}
         <div class="ctd-stat-card"><small>${tr("Open now incl. offers","Berjalan termasuk tawaran")} (${r.open})</small><b>${formatIDR(r.pending)}</b></div>
       </div>
+      ${financialOverview(r.summary)}
       <section><h3>${tr("Completed order value","Nilai pesanan selesai")} · ${units[r.unit]}</h3>
         ${bars ? `<div class="ctd-bars">${bars}</div><div class="ctd-rank"><span>${r.series[0][0]}</span><span>${tr("Peak","Puncak")} ${formatIDR(peak)}</span><span>${r.series.at(-1)[0]}</span></div>` : tr("No dated orders for this period.","Tidak ada pesanan bertanggal dalam periode ini.")}
       </section>
@@ -624,7 +643,10 @@
         "Simpan total semua pesanan penjual hari ini tanpa filter. Satu ringkasan per hari untuk semua akun di profil Chrome ini.")}</p>
         <button class="ctd-btn" data-save="today" ${isLoading||lastError||!rawResponse?"disabled":""}>${tr("Save today's totals","Simpan total hari ini")}</button>
         ${snapshots.length?`<button class="ctd-btn" data-save="clear">${tr("Clear history","Hapus riwayat")}</button>`:""}
-        ${snapshots.map(item=>`<div class="ctd-rank"><strong>${escapeHtml(item.date)}</strong><span>${t().statCompleted} (${Number(item.count)}) · ${formatIDR(item.gross)}</span><span>${t().statOngoing} · ${formatIDR(item.pending)}</span></div>`).join("")}
+        ${snapshots.map(item=>`<div class="ctd-rank"><strong>${escapeHtml(item.date)}</strong><span>${t().statCompleted} (${Number(item.count)}) · ${formatIDR(item.gross)}</span><span>${t().statOngoing} · ${formatIDR(item.pending)}</span>
+          ${item.confirmed == null ? `<span>${tr("No historical split","Tanpa rincian lama")}</span>` :
+          `<span>${tr("Expected","Estimasi")} · ${formatIDR(item.confirmed)}</span>
+           <span>${tr("Potential","Potensial")} · ${formatIDR(item.potential)}</span>`}</div>`).join("")}
       </details>
       <section><h3>${tr("Completed seller orders","Pesanan penjual selesai")} · ${c.count}</h3>
       ${storageError ? tr("Local storage unavailable.","Penyimpanan lokal tidak tersedia.") : ""}
@@ -736,6 +758,9 @@
 
     const tabMap = {
       ongoing: dict.tabOngoing,
+      potential: tr("Potential","Potensial"),
+      confirmed: tr("Confirmed","Terkonfirmasi"),
+      finalized: tr("Final outcomes","Status akhir"),
       action: dict.tabAction,
       offer: dict.tabOffer,
       deal: dict.tabDeal,
@@ -756,17 +781,13 @@
     syncStaticLabels();
 
     const scoped = getRoleScopedOrders();
-    const ongoing = scoped.filter((o) => isOngoing(o.order_status));
-    const completed = scoped.filter((o) => isComplete(o.order_status));
+    const totals = CTDSales.orderSummary(scoped);
     const actionNeeded = scoped.filter((o) => o.awaiting_me || o.unread_count > 0);
-    const ongoingValue = ongoing.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-    const completedValue = completed.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
-
     const count = actionNeeded.length;
-    fab.dataset.state = count ? "action" : ongoing.length ? "ongoing" : "idle";
+    fab.dataset.state = count ? "action" : totals.ongoing.count ? "ongoing" : "idle";
     document.getElementById("ctd-fab-badge").textContent = count > 99 ? "99+" : count || "";
     const status = count ? ` · ${dict.tabAction}: ${count}`
-      : ongoing.length ? ` · ${dict.tabOngoing}: ${ongoing.length}` : "";
+      : totals.ongoing.count ? ` · ${dict.tabOngoing}: ${totals.ongoing.count}` : "";
     fab.setAttribute("aria-label", dict.fab + status);
 
     const meta = document.getElementById("ctd-meta");
@@ -779,35 +800,27 @@
     }
 
     const statsEl = document.getElementById("ctd-stats");
-    if (statsEl) {
-      statsEl.innerHTML = `
-        <div class="ctd-stat-card">
-          <div class="ctd-stat-label">${dict.statOngoing}</div>
-          <div class="ctd-stat-val">${ongoing.length}</div>
-          <div class="ctd-stat-sub">${formatIDR(ongoingValue)}</div>
-        </div>
-        <div class="ctd-stat-card">
-          <div class="ctd-stat-label">${dict.statAction}</div>
-          <div class="ctd-stat-val">${actionNeeded.length}</div>
-          <div class="ctd-stat-sub">${dict.statActionSub}</div>
-        </div>
-        <div class="ctd-stat-card">
-          <div class="ctd-stat-label">${dict.statInTransit}</div>
-          <div class="ctd-stat-val">${scoped.filter((o) => ["shipped", "arrived"].includes(o.order_status)).length}</div>
-          <div class="ctd-stat-sub">${dict.statInTransitSub}</div>
-        </div>
-        <div class="ctd-stat-card">
-          <div class="ctd-stat-label">${dict.statCompleted}</div>
-          <div class="ctd-stat-val">${completed.length}</div>
-          <div class="ctd-stat-sub">${formatIDR(completedValue)}</div>
-        </div>
-        <div class="ctd-stat-card">
-          <div class="ctd-stat-label">${dict.statClosed}</div>
-          <div class="ctd-stat-val">${scoped.filter((o) => isClosed(o.order_status)).length}</div>
-          <div class="ctd-stat-sub">${dict.statClosedSub}</div>
-        </div>
-      `;
-    }
+    const card = (key,label,value,sub) => `
+      <button type="button" class="ctd-stat-card" data-group="${key}" aria-pressed="${activeTab===key}">
+        <span class="ctd-stat-label">${label}</span>
+        <strong class="ctd-stat-val">${value}</strong>
+        <span class="ctd-stat-sub">${sub}</span>
+      </button>`;
+    const moneyCard = (key,label,caption) => card(key,label,formatIDR(totals[key].amount),
+      totals[key].count + " · " + caption);
+    const rate = totals.rate === null ? "—" : totals.rate.toLocaleString(lang==="id"?"id-ID":"en-US",{maximumFractionDigits:1})+"%";
+    statsEl.innerHTML = [
+      moneyCard("ongoing",dict.statOngoing,tr("Potential + confirmed","Potensial + terkonfirmasi")),
+      moneyCard("potential",tr("Potential","Potensial"),dict.tabOffer+" + "+dict.tabDeal),
+      moneyCard("confirmed",tr("Confirmed","Terkonfirmasi"),dict.tabShipped+" + "+dict.tabArrived),
+      moneyCard("complete",dict.statCompleted,tr("Complete + resolved","Selesai + resolusi")),
+      card("action",dict.statAction,count,dict.statActionSub),
+      card("closed",dict.statClosed,totals.closed.count,dict.statClosedSub),
+      card("finalized",tr("Completion rate","Tingkat penyelesaian"),rate,
+        totals.complete.count+" / "+totals.finalized.count+tr(" finalized"," status akhir"))
+    ].join("");
+    if (totals.invalid) statsEl.insertAdjacentHTML("beforeend",
+      `<small class="ctd-invalid">${tr("Invalid amounts excluded","Nilai tidak valid diabaikan")} · ${totals.invalid}</small>`);
 
     const bodyEl = document.getElementById("ctd-body");
     if (!bodyEl) return;
@@ -819,10 +832,9 @@
     overlay.classList.toggle("ctd-analytics",salesOpen);
     document.getElementById("ctd-sales").textContent = salesOpen ? tr("← Orders","← Pesanan") : tr("Sales analytics","Analisis penjualan");
     if (salesOpen) {
-      const expanded = bodyEl.querySelector("details")?.open;
+      const expanded = [...bodyEl.querySelectorAll("details[open]")].map(el=>el.className);
       bodyEl.innerHTML = errBanner + salesView();
-      const history = bodyEl.querySelector("details");
-      if (history && expanded) history.open = true;
+      bodyEl.querySelectorAll("details").forEach(el=>{ el.open = expanded.includes(el.className); });
       return;
     }
 
@@ -962,9 +974,19 @@
     render();
   });
 
+  document.getElementById("ctd-stats").addEventListener("click", event => {
+    const button = event.target.closest("[data-group]");
+    if (!button) return;
+    searchQuery = "";
+    document.getElementById("ctd-search").value = "";
+    overlay.querySelector(`#ctd-tabs [data-tab="${button.dataset.group}"]`).click();
+    overlay.querySelector(`#ctd-stats [data-group="${button.dataset.group}"]`).focus();
+  });
+
   document.getElementById("ctd-tabs").addEventListener("click", (e) => {
     const btn = e.target.closest(".ctd-tab");
     if (!btn) return;
+    body.scrollTop = 0;
     activeTab = btn.dataset.tab;
     document.querySelectorAll(".ctd-tab").forEach((t) => {
       t.classList.toggle("active", t === btn);
