@@ -54,20 +54,50 @@ const CTDSales = (() => {
       cards: [...cards.values()], detailed };
   }
 
+  const potential = ["offer", "deal"];
+  const confirmed = ["shipped", "arrived"];
+  const complete = ["complete", "resolved"];
+  const closed = ["canceled", "expired"];
+  const groups = {
+    potential, confirmed, complete, closed,
+    ongoing: [...potential, ...confirmed],
+    finalized: [...complete, ...closed],
+    offer: ["offer"], deal: ["deal"], shipped: ["shipped"], arrived: ["arrived"]
+  };
+  function matches(group, status) {
+    return groups[group].includes(String(status || "").toLowerCase());
+  }
+  function validTotal(value) {
+    return value != null && String(value).trim() !== "" &&
+      Number.isFinite(Number(value)) && Number(value) >= 0;
+  }
+  function orderSummary(orders) {
+    const result = { invalid: 0 };
+    for (const key of Object.keys(groups)) result[key] = {count:0, amount:0};
+    for (const order of orders) {
+      const valid = validTotal(order.total);
+      if (!valid && (matches("ongoing", order.order_status) || matches("complete", order.order_status))) {
+        result.invalid++;
+      }
+      for (const key of Object.keys(groups)) {
+        if (!matches(key, order.order_status)) continue;
+        result[key].count++;
+        if (valid) result[key].amount += Number(order.total);
+      }
+    }
+    result.rate = result.finalized.count ? 100 * result.complete.count / result.finalized.count : null;
+    result.projected = result.complete.amount + result.confirmed.amount;
+    return result;
+  }
+
   function report(orders, notes, range, basis, unit) {
     const rows = [], prior = [];
-    let pending = 0, open = 0, missing = 0, invalid = 0;
-    for (const o of orders) {
-      if (o.order_role !== "seller") continue;
+    const sellers = orders.filter(o => o.order_role === "seller");
+    const summary = orderSummary(sellers);
+    let missing = 0;
+    for (const o of sellers) {
+      if (!matches("complete", o.order_status) || !validTotal(o.total)) continue;
       const amount = Number(o.total);
-      const valid = o.total != null && String(o.total).trim() && Number.isFinite(amount) && amount >= 0;
-      if (["offer","deal","shipped","arrived"].includes(o.order_status)) {
-        if (valid) { pending += amount; open++; }
-        else invalid++;
-        continue;
-      }
-      if (!["complete","resolved"].includes(o.order_status)) continue;
-      if (!valid) { invalid++; continue; }
       const note = notes.get(o.order_slug);
       const sale = dateKey(note?.date || o.order_completed_at || o.completed_at);
       const date = basis === "sale" ? sale : dateKey(o.last_message_at);
@@ -90,9 +120,9 @@ const CTDSales = (() => {
       const key = bucket(row.date,unit);
       totals.set(key, totals.get(key) + row.amount);
     }
-    return { rows, current:summarize(rows), before:summarize(prior), pending, open,
-      missing, invalid, series:[...totals], unit };
+    return { rows, current:summarize(rows), before:summarize(prior), summary, pending:summary.ongoing.amount, open:summary.ongoing.count,
+      missing, invalid:summary.invalid, series:[...totals], unit };
   }
-  return { dateKey, period, report };
+  return { dateKey, period, report, orderSummary, matches };
 })();
 if (typeof module !== "undefined") module.exports = CTDSales;
