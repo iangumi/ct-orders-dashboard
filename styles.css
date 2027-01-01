@@ -562,3 +562,36 @@ table.ctd-table {
   .ctd-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ctd-kpis b { font-size: clamp(15px, 1.6vw, 20px); overflow-wrap: anywhere; }
 }
+
+/* Keep the combined amount beside its two components. */
+#ctd-stats {
+  grid-template-columns: repeat(7, minmax(0,1fr));
+  gap: 7px;
+}
+#ctd-stats button {
+  cursor: pointer; text-align: left; font: inherit; display: flex;
+  flex-direction: column; padding: 10px; overflow-wrap: anywhere;
+  border-top: 3px solid var(--accent,#94a3b8); min-width: 0;
+}
+#ctd-stats [data-group="confirmed"] { --accent:#2463c3; }
+#ctd-stats [data-group="potential"] { --accent:#d69a21; }
+#ctd-stats [data-group="complete"] { --accent:#148166; }
+#ctd-stats [data-group="action"] { --accent:#dc3545; }
+#ctd-stats button:is(:hover,[aria-pressed="true"]) {
+  background:#eff6ff; border-color:var(--accent,#35609e);
+}
+#ctd-stats .ctd-stat-val { font-size:clamp(14px,1.17vw,16px); }
+#ctd-stats .ctd-invalid { grid-column:1/-1; color:#9f3416; }
+.ctd-finance .ctd-kpis { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.ctd-finance .ctd-stat-card:first-child { background:#edf5ff; color:#174783; }
+.ctd-finance .ctd-stat-card:nth-child(2) { background:#fff8e7; color:#754914; }
+.ctd-finance .ctd-stat-card span { font-size:12px; }
+.ctd-breakdown summary { cursor:pointer; margin-top:10px; font-weight:600; }
+@media (max-width:1150px) {
+  #ctd-modal #ctd-stats { display:flex; overflow-x:auto; flex:none; padding-bottom:6px; }
+  #ctd-stats button { flex:1 0 146px; }
+}
+@media (max-width:700px), (max-height:620px) {
+  #ctd-modal { overflow:auto; }
+  #ctd-modal .ctd-body { flex:none; overflow:visible; }
+}

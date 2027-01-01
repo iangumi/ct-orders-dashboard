@@ -48,3 +48,30 @@ test("local sale dates and item rankings respect order value changes",()=>{
   assert.equal(r.current.cards[0].qty,2);
   assert.equal(run([{...order,total:110}],month,"sale",notes).current.cards.length,0);
 });
+
+test("ongoing splits exactly, independent of the historical sales window", () => {
+  const orders = ["offer","deal","shipped","arrived","complete","resolved","expired","canceled"]
+    .map((order_status,i)=>({...order,order_status,total:String(100*(i+1))}));
+  const r = run([...orders,{...order,order_role:"buyer",order_status:"shipped"}],
+    period("7","2026-12-30"));
+  assert.equal(r.current.gross,0);
+  assert.equal(r.summary.potential.amount,300);
+  assert.equal(r.summary.confirmed.amount,700);
+  assert.equal(r.summary.ongoing.amount,1000);
+  assert.equal(r.summary.ongoing.count,4);
+  assert.equal(r.summary.confirmed.count,2);
+  assert.equal(r.summary.complete.amount,1100);
+  assert.equal(r.summary.projected,1800);
+  assert.equal(r.summary.rate,50);
+  assert.equal(r.summary.finalized.count,4);
+});
+
+test("unsettled and unknown statuses never inflate expected value or completion rate",()=>{
+  const summary=run([{...order,order_status:"deal"},{...order,order_status:"unknown"},
+    {...order,order_status:"shipped",total:null}]).summary;
+  assert.equal(summary.confirmed.count,1);
+  assert.equal(summary.confirmed.amount,0);
+  assert.equal(summary.invalid,1);
+  assert.equal(summary.rate,null);
+  assert.equal(summary.projected,0);
+});
